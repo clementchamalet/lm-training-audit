@@ -1,0 +1,24 @@
+# Pythia 410M: models/410M/pythia-410m.yml in github.com/EleutherAI/pythia
+# (weight-decay 0.1, lr 3e-4, min_lr 3e-5, 143000 iterations, 1% warmup).
+# gpt-neox's cosine runs over all 143000 iterations and is floored at min_lr.
+weight_decay = 0.1
+
+[init]
+sigma = 0.019764235376052372  # small_init: sqrt(2 / (5 * 1024))
+
+[[phase]]
+shape = "linear"
+steps = 1430
+start = 0
+end = 3e-4
+
+[[phase]]
+shape = "cosine"
+steps = 113709  # until the cosine reaches min_lr
+length = 143000
+start = 3e-4
+end = 0
+
+[[phase]]
+steps = 27861
+start = 3e-5

@@ -1,0 +1,27 @@
+# Comma v0.1-1T: Kandpal et al. (2025), arXiv:2506.05209, section 4.4, trained with lingua
+# (AdamW on every parameter; lr_cosine with 2000 warmup steps and a 1e-6 floor ratio).
+# Phase 1 stops at step 460000 of a 500000-step cosine; an 18000-step cooldown goes linearly to 0.
+# The released model averages ten checkpoints of the cooldown.
+weight_decay = 0.2
+
+[init]
+sigma = "1/sqrt(width)"  # lingua: dim ** -0.5, truncated at 3 sigma
+truncation = 3
+
+[[phase]]
+shape = "linear"
+steps = 2000
+start = 0
+end = 1e-3
+
+[[phase]]
+shape = "cosine"
+steps = 458000
+length = 498000
+start = 1e-3
+end = 1e-9
+
+[[phase]]
+shape = "linear"
+steps = 18000
+end = 0

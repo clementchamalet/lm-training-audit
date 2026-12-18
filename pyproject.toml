@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lm-training-audit"
+dynamic = ["version"]
+description = "Read the weight-decay floor of a language model from its weights, and check it against the documented recipe."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Clément Chamalet" }]
+keywords = ["language models", "weight decay", "learning rate schedule", "audit", "huggingface"]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+unreachable = ["tokenizers>=0.15"]
+
+[project.urls]
+Repository = "https://github.com/clementchamalet/lm-training-audit"
+
+[project.scripts]
+lm-training-audit = "lm_training_audit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["lm_training_audit"]
+
+[tool.setuptools.dynamic]
+version = { attr = "lm_training_audit.__version__" }
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
