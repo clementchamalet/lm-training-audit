@@ -8,7 +8,7 @@ import math
 import sys
 import urllib.error
 
-from . import __version__, audit, floor, hub, recipe
+from . import __version__, audit, floor, hub, precision, recipe, tensors
 
 DTYPE_NAMES = {"<f8": "float64", "<f4": "float32", "<f2": "float16", "bf16": "bfloat16"}
 
@@ -108,6 +108,73 @@ def cmd_compare(args) -> dict:
     return {"a": a.summary(), "b": b.summary(), "groups": result}
 
 
+def cmd_precision(args) -> dict:
+    if args.cache:
+        hub.CACHE_DIR = hub.Path(args.cache)
+    if len(args.models) < 2:
+        raise ValueError("give at least two checkpoints of the same run, in training order")
+    bound = args.step_bound if args.step_bound is not None else None
+    if bound is None:
+        if not args.betas:
+            raise ValueError("give --betas BETA1 BETA2 (Adam) or --step-bound")
+        bound = precision.adam_step_bound(*args.betas)
+    lrs = precision.lr_list(args.lr, len(args.models) - 1)
+    checkpoints, indexes = [], []
+    for m in args.models:
+        src = hub.source(m)
+        fmt, index = tensors.tensor_index(src, args.format)
+        checkpoints.append({"model": src.name, "commit": src.commit, "format": fmt})
+        indexes.append(index)
+    shapes = {k: t.shape for k, t in indexes[0].items()}
+    skip = {k for k in shapes if tensors.is_embedding_or_head(k) or tensors.is_buffer(k)}
+    where = precision.plan(shapes, skip, args.matrices, args.rows, args.seed)
+    samples = []
+    for c, index in zip(checkpoints, indexes):
+        missing = [k for k in where if k not in index or index[k].shape != shapes[k]]
+        if missing:
+            raise KeyError(f"{c['model']}: {len(missing)} sampled tensors missing or reshaped, e.g. {missing[0]}")
+        s = precision.read_samples(index, where)
+        samples.append(s)
+        dtypes: dict[str, int] = {}
+        for x in s:
+            dtypes[x.dtype] = dtypes.get(x.dtype, 0) + 1
+        c["dtypes"] = {DTYPE_NAMES[k]: v for k, v in dtypes.items()}
+        c["tensors"] = {x.key: x.where for x in s}
+    pairs = []
+    for i, lr in enumerate(lrs):
+        p = precision.compare_pair(samples[i], samples[i + 1], lr, bound, args.weight_decay)
+        p.update(a=checkpoints[i]["model"], b=checkpoints[i + 1]["model"])
+        pairs.append(p)
+    verdict = precision.run_verdict(pairs)
+    out = {
+        "checkpoints": checkpoints,
+        "step_bound": bound,
+        "weight_decay": args.weight_decay,
+        "sample": {
+            "matrices": sum(1 for k in where if len(shapes[k]) == 2),
+            "vectors": sum(1 for k in where if len(shapes[k]) == 1),
+            "rows": args.rows,
+            "seed": args.seed,
+        },
+        "pairs": pairs,
+        **verdict,
+    }
+    if not args.json:
+        for c in checkpoints:
+            dt = ", ".join(f"{k} x{v}" for k, v in c["dtypes"].items())
+            print(f"{c['model']}  commit {c['commit'] or '-'}  {c['format']}: {dt}")
+        print(
+            f"\nstep bound {bound:.4g} x lr, weight decay {args.weight_decay:g}; "
+            f"{out['sample']['matrices']} matrices x {args.rows} rows, {out['sample']['vectors']} vectors\n"
+        )
+        print(f"{'pair':<6}{'lr max':>10}{'eligible':>11}{'identical':>11}{'fraction':>10}  verdict")
+        for i, p in enumerate(pairs):
+            f = "-" if p["fraction_identical"] is None else f"{p['fraction_identical']:.4f}"
+            print(f"{i + 1:<6}{p['lr_max']:>10.3g}{p['eligible']:>11}{p['identical']:>11}{f:>10}  {p['verdict']}")
+        print(f"\nverdict: {verdict['verdict']}" + (f" ({', '.join(verdict['grids'])})" if verdict["grids"] else ""))
+    return out
+
+
 def cmd_rho(args) -> dict:
     rho = recipe.load(args.recipe).rho()
     if not args.json:
@@ -147,6 +214,30 @@ def parser() -> argparse.ArgumentParser:
     q.add_argument("a", help=model_help)
     q.add_argument("b", help=model_help)
     q.set_defaults(func=cmd_compare)
+
+    q = sub.add_parser("precision", help="tell whether parameters were updated in 16 bits without master weights")
+    q.add_argument("models", nargs="+", help=f"two or more checkpoints of one run, in training order ({model_help})")
+    q.add_argument(
+        "--lr",
+        type=float,
+        nargs="+",
+        required=True,
+        help="largest learning rate between consecutive checkpoints: one value, or one per pair",
+    )
+    q.add_argument("--betas", type=float, nargs=2, metavar=("BETA1", "BETA2"), help="Adam betas")
+    q.add_argument("--step-bound", type=float, help="largest step in units of lr, instead of --betas")
+    q.add_argument("--weight-decay", type=float, default=0.1, help="decoupled weight decay (default 0.1)")
+    q.add_argument("--matrices", type=int, default=32, help="matrices sampled (default 32)")
+    q.add_argument("--rows", type=int, default=8, help="consecutive rows read per matrix (default 8)")
+    q.add_argument("--seed", type=int, default=0, help="seed of the sample (default 0)")
+    q.add_argument(
+        "--format",
+        choices=("pytorch", "safetensors"),
+        default="pytorch",
+        help="format read when a checkpoint has both (default pytorch, often the original)",
+    )
+    q.add_argument("--cache", help="directory caching the byte ranges read from the Hub")
+    q.set_defaults(func=cmd_precision)
 
     q = sub.add_parser("rho", help="compute rho from a recipe")
     q.add_argument("recipe", help="TOML recipe")

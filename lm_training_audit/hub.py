@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -15,6 +17,10 @@ from . import __version__
 ENDPOINT = os.environ.get("HF_ENDPOINT", "https://huggingface.co").rstrip("/")
 USER_AGENT = f"lm-training-audit/{__version__}"
 RETRY_CODES = {429, 500, 502, 503, 504}
+# Directory for byte ranges read from the Hub. Files are addressed by commit, so a range never changes.
+CACHE_DIR: Path | None = (
+    Path(os.environ["LM_TRAINING_AUDIT_CACHE"]) if "LM_TRAINING_AUDIT_CACHE" in os.environ else None
+)
 
 
 def hf_token() -> str | None:
@@ -88,6 +94,21 @@ class RemoteFile:
         self._auth = bool(self.token) and same_host
 
     def read(self, offset: int, n: int, retry: bool = True) -> bytes:
+        cached = None
+        if CACHE_DIR is not None and re.search(r"/resolve/[0-9a-f]{40}/", self.url):  # pinned to a commit
+            digest = hashlib.sha256(f"{self.url}|{offset}|{n}".encode()).hexdigest()
+            cached = CACHE_DIR / digest[:2] / digest
+            if cached.exists():
+                return cached.read_bytes()
+        data = self._read(offset, n, retry)
+        if cached is not None:
+            cached.parent.mkdir(parents=True, exist_ok=True)
+            tmp = cached.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            tmp.replace(cached)
+        return data
+
+    def _read(self, offset: int, n: int, retry: bool = True) -> bytes:
         headers = {"User-Agent": USER_AGENT, "Range": f"bytes={offset}-{offset + n - 1}"}
         if self._auth:
             headers["Authorization"] = f"Bearer {self.token}"
@@ -98,7 +119,7 @@ class RemoteFile:
             if err.code != 403 or not retry:
                 raise
             self._resolve()  # signed storage URLs expire
-            return self.read(offset, n, retry=False)
+            return self._read(offset, n, retry=False)
         if len(data) != n:
             raise OSError(f"{self.url}: got {len(data)} bytes instead of {n}")
         return data

@@ -43,6 +43,7 @@ Gated repositories are read with the token in `HF_TOKEN` or the one saved by
 | `read MODEL --reference MODEL@REV` | `rho` read against an earlier checkpoint of the same run |
 | `compare A B` | Whether two releases share a random draw, and which can descend from the other |
 | `rho FILE` | `rho` of a recipe |
+| `precision A B C... --lr LR --betas B1 B2` | Whether parameters were updated in 16 bits without float32 master weights |
 
 `MODEL` is `org/name`, `org/name@revision` or a local directory with
 `config.json`, `tokenizer.json` and safetensors or PyTorch weights. Every
@@ -172,6 +173,59 @@ phases: `lr_file = "lr.txt"`, one rate per line. `rho` reports both
 `wd * sum(lr)` and the exact `-sum ln(1 - lr * wd)`; comparisons use the exact
 value. [`examples/`](examples) holds the recipes used above, with their
 sources.
+
+## Parameter precision
+
+If parameters are held in bfloat16 (or float16) and each update is rounded to
+the nearest value, a coordinate whose half-spacing towards zero `h` exceeds
+the largest possible step can never move. One AdamW step is at most
+`lr * (B + wd * |w|)`, where `B` is the largest `|m_hat / sqrt(v_hat)|` over any
+gradient sequence (1.165 for betas 0.9 and 0.95). `precision` reads blocks of
+rows of sampled matrices, and every vector, at two or more checkpoints of a run,
+and counts the *eligible* coordinates (`T < h <= 4 T`, `T` the step bound) that
+are identical to the bit from one checkpoint to the next:
+
+```console
+$ lm-training-audit precision IFM/Amber@ckpt_240 IFM/Amber@ckpt_241 IFM/Amber@ckpt_258 IFM/Amber@ckpt_259 \
+    --lr 9.737e-05 9.635e-05 7.981e-05 --betas 0.9 0.95
+IFM/Amber@ckpt_240  commit 8bb6d5a5b2278db30bd2c7c6b6c115439296be63  pytorch: bfloat16 x97
+IFM/Amber@ckpt_241  commit fccfdc79df067ab6865d84cb8b7305ae46f64d46  pytorch: bfloat16 x97
+IFM/Amber@ckpt_258  commit 0af1bd94e9dbd664454c7ebcbb3316a591be943c  pytorch: bfloat16 x97
+IFM/Amber@ckpt_259  commit e6e6dd14d743dd0dc7bccf41934cb853ea6cc6b9  pytorch: bfloat16 x97
+
+step bound 1.165 x lr, weight decay 0.1; 32 matrices x 8 rows, 65 vectors
+
+pair      lr max   eligible  identical  fraction  verdict
+1       9.74e-05     737710     737710    1.0000  lost
+2       9.63e-05     737710     737710    1.0000  lost
+3       7.98e-05     737710     737710    1.0000  lost
+
+verdict: low-precision (bf16)
+```
+
+The rates are the largest of Amber's documented schedule between consecutive
+checkpoints (762 steps per checkpoint). From `ckpt_260` on, Amber's checkpoints
+are float32 and read `updates-kept`.
+
+`--lr` is the largest learning rate between consecutive checkpoints, once for
+all pairs or once per pair. The input embedding, the output head and buffers
+such as rotary frequencies are left out. A float32 checkpoint whose values lie
+on the bfloat16 or float16 grid is read on that grid. Every byte range read is
+hashed in the JSON output; `--cache DIR` keeps them on disk.
+
+| Pair | Rule |
+|---|---|
+| `lost` | at least 99 % of the eligible coordinates are identical: updates below `h` were lost |
+| `kept` | at most 50 % are identical: updates accumulated, as with float32 master weights |
+| `static` | fewer than half of the movable coordinates (`h <= T / 8`) changed: the same weights twice, or too few steps |
+| `uninformative` | fewer than 1000 eligible or movable coordinates |
+| `undetermined` | otherwise |
+
+A run is `low-precision` with at least two `lost` pairs and no `kept` one,
+`updates-kept` in the opposite case, `mixed` with two of each. The rule, its
+version and its history are in [`precision_rule.md`](precision_rule.md).
+Stochastic rounding keeps small updates in expectation and reads as
+`updates-kept`: the weights alone cannot tell it from master weights.
 
 ## Limits
 

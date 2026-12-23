@@ -241,3 +241,105 @@ def find_embedding(src) -> tuple[Embedding, bool]:
             if key:
                 return _from_torch_zip(f, filename, key, loaded), _has_head(loaded[2])
     raise FileNotFoundError(f"{src.name}: no input embedding found")
+
+
+@dataclass
+class Tensor:
+    """Where a matrix or vector lies in a file (row-major, uncompressed)."""
+
+    file: LocalFile | RemoteFile
+    filename: str
+    key: str
+    offset: int
+    dtype: str
+    itemsize: int
+    shape: tuple[int, ...]
+
+    @property
+    def row_size(self) -> int:
+        return int(np.prod(self.shape[1:], dtype=np.int64)) if len(self.shape) > 1 else int(self.shape[0])
+
+    def raw(self, start: int, stop: int) -> bytes:
+        """Bytes of rows start..stop-1 (a vector is one row)."""
+        n = self.row_size * self.itemsize
+        return self.file.read(self.offset + start * n, (stop - start) * n)
+
+
+def _safetensors_tensors(f, filename: str) -> dict[str, Tensor]:
+    base, header = safetensors_header(f)
+    out = {}
+    for key, t in header.items():
+        if key == "__metadata__" or t["dtype"] not in SAFETENSORS_DTYPES or len(t["shape"]) not in (1, 2):
+            continue
+        dtype, size = SAFETENSORS_DTYPES[t["dtype"]]
+        out[key] = Tensor(f, filename, key, base + t["data_offsets"][0], dtype, size, tuple(t["shape"]))
+    return out
+
+
+def _torch_tensors(f, filename: str) -> dict[str, Tensor]:
+    archive, pkl, state = _torch_state(f)
+    prefix = pkl[: -len("data.pkl")] + "data/"
+    out, starts = {}, {}
+    for key, v in state.items():
+        if not (isinstance(v, tuple) and v and v[0] == "tensor"):
+            continue
+        _, (storage, storage_key), offset, shape, stride = v
+        contiguous = (len(shape) == 2 and stride == (shape[1], 1)) or (len(shape) == 1 and stride in ((1,), ()))
+        if storage not in TORCH_STORAGES or not contiguous or len(shape) not in (1, 2):
+            continue
+        dtype, size = TORCH_STORAGES[storage]
+        if storage_key not in starts:
+            info = archive.getinfo(prefix + storage_key)
+            if info.compress_type != zipfile.ZIP_STORED:
+                continue
+            local = f.read(info.header_offset, 30)
+            if local[:4] != b"PK\x03\x04":
+                raise ValueError("unexpected zip entry")
+            name_len, extra_len = struct.unpack("<HH", local[26:30])
+            starts[storage_key] = info.header_offset + 30 + name_len + extra_len
+        out[key] = Tensor(f, filename, key, starts[storage_key] + offset * size, dtype, size, tuple(shape))
+    return out
+
+
+def tensor_index(src, prefer: str = "pytorch") -> tuple[str, dict[str, Tensor]]:
+    """Every float matrix and vector of a checkpoint, in one format: `pytorch` or `safetensors`.
+
+    When a release holds both, `prefer` picks one: the PyTorch archive is often the original and the safetensors a
+    later conversion, which may change the dtype (Pythia: float16 archive, float32 safetensors).
+    """
+    files = set(src.files())
+    formats = {
+        "safetensors": (
+            "model.safetensors.index.json",
+            [n for n in files if n.endswith(".safetensors") and "/" not in n],
+        ),
+        "pytorch": (
+            "pytorch_model.bin.index.json",
+            [n for n in files if n.endswith(".bin") and "/" not in n and "training_args" not in n],
+        ),
+    }
+    order = [prefer] + [k for k in formats if k != prefer]
+    for fmt in order:
+        index, singles = formats[fmt]
+        names = sorted(set(src.json(index)["weight_map"].values())) if index in files else sorted(singles)
+        if not names:
+            continue
+        out = {}
+        for name in names:
+            f = src.open(name)
+            out.update(_safetensors_tensors(f, name) if fmt == "safetensors" else _torch_tensors(f, name))
+        if out:
+            return fmt, out
+    raise FileNotFoundError(f"{src.name}: no safetensors or PyTorch weights found")
+
+
+# Buffers saved with the weights but never trained (rotary frequencies, position ids, attention masks).
+BUFFER_PARTS = ("inv_freq", "position_ids", "masked_bias", "_extra_state", "rotary_emb", "cos_cached", "sin_cached")
+
+
+def is_embedding_or_head(key: str) -> bool:
+    return key.endswith(EMBEDDING_SUFFIXES + OUTPUT_SUFFIXES) or key in EMBEDDING_KEYS
+
+
+def is_buffer(key: str) -> bool:
+    return any(part in key for part in BUFFER_PARTS)
