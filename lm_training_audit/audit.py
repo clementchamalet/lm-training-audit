@@ -1,4 +1,4 @@
-"""Screen a checkpoint, read its floor and relate two checkpoints."""
+"""Screen a checkpoint, read its decay and relate two checkpoints."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import floor, rows
+from . import decay, rows
 from .tensors import Embedding, find_embedding
 
 CHUNK_ROWS = 4096
@@ -18,7 +18,7 @@ class Checkpoint:
     commit: str | None
     embedding: Embedding
     tied: bool
-    groups: list[floor.Group] = field(default_factory=list)
+    groups: list[decay.Group] = field(default_factory=list)
     ids: dict[str, list[int]] = field(default_factory=dict)
     weights: dict[str, np.ndarray] = field(default_factory=dict)
 
@@ -62,23 +62,23 @@ def open_checkpoint(src, unreachable: bool = False) -> Checkpoint:
     for name, ids in ckpt.ids.items():
         w = emb.take(ids)
         ckpt.weights[name] = w
-        ckpt.groups.append(floor.screen(name, w))
+        ckpt.groups.append(decay.screen(name, w))
     return ckpt
 
 
 def read_init(ckpt: Checkpoint, sigma: float, truncation: float | None, groups: list[str] | None = None) -> dict:
-    """Floor of each readable group against the initialization."""
-    n0 = floor.initial_norm(sigma, ckpt.embedding.width, truncation)
+    """rho of each readable group, read against the initialization."""
+    n0 = decay.initial_norm(sigma, ckpt.embedding.width, truncation)
     out = {}
     for g in ckpt.groups:
         if (groups and g.name not in groups) or (not groups and g.verdict != "readable"):
             continue
-        out[g.name] = floor.read_from_init(ckpt.weights[g.name], n0)
+        out[g.name] = decay.read_from_init(ckpt.weights[g.name], n0)
     return out
 
 
 def read_reference(ckpt: Checkpoint, ref: Checkpoint, tol: float, all_rows: bool = False) -> dict:
-    """Floor against an earlier checkpoint of the same run, over rows still aligned with it."""
+    """rho against an earlier checkpoint of the same run, over rows still aligned with it."""
     a, b = ckpt.embedding, ref.embedding
     if a.width != b.width:
         raise ValueError("the two checkpoints have different embedding widths")
@@ -89,20 +89,20 @@ def read_reference(ckpt: Checkpoint, ref: Checkpoint, tol: float, all_rows: bool
             continue
         w = ckpt.weights[name][inside]
         w_ref = b.take([i for i in ids if i < b.vocab])
-        keep = floor.aligned(w, w_ref, tol)
-        if keep.sum() >= floor.MIN_ROWS:
-            out[name] = floor.read_from_reference(w[keep], w_ref[keep])
+        keep = decay.aligned(w, w_ref, tol)
+        if keep.sum() >= decay.MIN_ROWS:
+            out[name] = decay.read_from_reference(w[keep], w_ref[keep])
     if all_rows:
         kept, n = [], min(a.vocab, b.vocab)
         for start in range(0, n, CHUNK_ROWS):
             stop = min(start + CHUNK_ROWS, n)
             w, w_ref = a.rows(start, stop), b.rows(start, stop)
-            keep = floor.aligned(w, w_ref, tol)
+            keep = decay.aligned(w, w_ref, tol)
             kept.append((w[keep], w_ref[keep]))
         w = np.vstack([k[0] for k in kept])
         w_ref = np.vstack([k[1] for k in kept])
-        if len(w) >= floor.MIN_ROWS:
-            out["aligned"] = floor.read_from_reference(w, w_ref)
+        if len(w) >= decay.MIN_ROWS:
+            out["aligned"] = decay.read_from_reference(w, w_ref)
     return out
 
 
@@ -114,11 +114,11 @@ def relate(a: Checkpoint, b: Checkpoint) -> dict:
         if g.verdict != "readable" or g.name not in readable_b:
             continue
         shared = sorted(set(a.ids[g.name]) & set(b.ids[g.name]))
-        if len(shared) < floor.MIN_ROWS or a.embedding.width != b.embedding.width:
+        if len(shared) < decay.MIN_ROWS or a.embedding.width != b.embedding.width:
             continue
         index_a = {i: k for k, i in enumerate(a.ids[g.name])}
         index_b = {i: k for k, i in enumerate(b.ids[g.name])}
         w_a = a.weights[g.name][[index_a[i] for i in shared]]
         w_b = b.weights[g.name][[index_b[i] for i in shared]]
-        out[g.name] = floor.relate(w_a, w_b)
+        out[g.name] = decay.relate(w_a, w_b)
     return out

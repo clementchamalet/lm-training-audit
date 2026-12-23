@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -101,9 +102,17 @@ class RemoteFile:
             if cached.exists():
                 return cached.read_bytes()
         data = self._read(offset, n, retry)
+        expected = max(0, min(n, self.size - offset))
+        for _ in range(3):  # a proxy or storage error can end the body early: never keep or cache a short read
+            if len(data) == expected:
+                break
+            time.sleep(5)
+            data = self._read(offset, n, retry)
+        else:
+            raise OSError(f"{self.url}: {len(data)} bytes read at {offset}, {expected} expected")
         if cached is not None:
             cached.parent.mkdir(parents=True, exist_ok=True)
-            tmp = cached.with_suffix(".tmp")
+            tmp = cached.with_name(f"{cached.name}.{os.getpid()}.{threading.get_ident()}.tmp")  # one per reader
             tmp.write_bytes(data)
             tmp.replace(cached)
         return data

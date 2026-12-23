@@ -3,7 +3,6 @@
 import contextlib
 import io
 import json
-import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -118,11 +117,18 @@ class Grid(unittest.TestCase):
         free = precision.Sample("k", "<f4", np.array([0.3, -1.7], np.float32).view(np.uint32))
         self.assertEqual((bf.grid(), hf.grid(), free.grid()), ("bf16", "fp16", "off-grid"))
 
-    def test_rule_file(self):
-        text = (Path(__file__).resolve().parent.parent / "precision_rule.md").read_text()
-        self.assertIn(f"Version: {precision.RULE['version']}", text)
-        for key in ("low_precision_min_identical", "master_max_identical", "min_pairs", "min_eligible"):
-            self.assertRegex(text, rf"`{key}` *\| *{re.escape(str(precision.RULE[key]))} *\|")
+    def test_readme_states_the_rule(self):
+        text = (Path(__file__).resolve().parent.parent / "README.md").read_text()
+        r = precision.RULE
+        for phrase in (
+            f"at least {100 * r['low_precision_min_identical']:g} % of the eligible",
+            f"at most {100 * r['master_max_identical']:g} % are identical",
+            f"fewer than {100 * r['movable_min_changed']:g} % of the movable",
+            f"(`h <= T / {1 / r['movable_max']:g}`)",
+            f"fewer than {r['min_eligible']} eligible",
+            f"`T < h <= {r['band']:g} T`",
+        ):
+            self.assertIn(phrase, " ".join(text.split()))
 
 
 class Runs(unittest.TestCase):

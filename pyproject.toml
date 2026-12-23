@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lm-training-audit"
 dynamic = ["version"]
-description = "Read the weight-decay floor of a language model from its weights, and check it against the documented recipe."
+description = "Read how much weight decay a language model received from its weights, and check it against the documented recipe."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

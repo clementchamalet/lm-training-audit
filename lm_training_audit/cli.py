@@ -8,7 +8,7 @@ import math
 import sys
 import urllib.error
 
-from . import __version__, audit, floor, hub, precision, recipe, tensors
+from . import __version__, audit, decay, hub, precision, recipe, tensors
 
 DTYPE_NAMES = {"<f8": "float64", "<f4": "float32", "<f2": "float16", "bf16": "bfloat16"}
 
@@ -22,7 +22,7 @@ def _print_checkpoint(c: audit.Checkpoint) -> None:
     print(f"{c.name}  commit {c.commit or '-'}")
     print(f"embedding {e.key} in {e.filename}: {e.vocab} x {e.width}, {DTYPE_NAMES[e.dtype]}")
     if c.tied:
-        print("tied input and output embeddings: every row receives the output gradient, no floor")
+        print("tied input and output embeddings: every row receives the output gradient, no rho to read")
         return
     if not c.groups:
         print("no candidate rows")
@@ -76,14 +76,14 @@ def cmd_read(args) -> dict:
         if sigma is None:
             raise ValueError("give --sigma, an [init] sigma in the recipe, or --reference")
         readings = audit.read_init(c, sigma, truncation, args.group)
-        n0 = floor.initial_norm(sigma, c.embedding.width, truncation)
+        n0 = decay.initial_norm(sigma, c.embedding.width, truncation)
         out["init"] = {"sigma": sigma, "truncation": truncation, "initial_norm": n0}
     rho = rec.rho() if rec else None
     out["readings"] = [{"group": name, **r.to_dict()} for name, r in readings.items()]
     if rho:
         out["recipe"] = rho
         for row, r in zip(out["readings"], readings.values()):
-            row["comparison"] = floor.compare(r, rho["rho_exact"], args.tolerance)
+            row["comparison"] = decay.compare(r, rho["rho_exact"], args.tolerance)
     if not args.json:
         if rho:
             print(
@@ -133,7 +133,7 @@ def cmd_precision(args) -> dict:
         missing = [k for k in where if k not in index or index[k].shape != shapes[k]]
         if missing:
             raise KeyError(f"{c['model']}: {len(missing)} sampled tensors missing or reshaped, e.g. {missing[0]}")
-        s = precision.read_samples(index, where)
+        s = precision.read_samples(index, where, workers=args.workers)
         samples.append(s)
         dtypes: dict[str, int] = {}
         for x in s:
@@ -206,7 +206,7 @@ def parser() -> argparse.ArgumentParser:
     q.add_argument("--align-tol", type=float, default=1e-4, help="max 1 - cos to the reference (default 1e-4)")
     q.add_argument("--all-rows", action="store_true", help="with --reference, scan every row of the embedding")
     q.add_argument("--group", action="append", help="read this group even if not readable (repeatable)")
-    q.add_argument("--tolerance", type=float, help="floor error under which the release matches")
+    q.add_argument("--tolerance", type=float, help="error on rho under which the release matches")
     q.add_argument("--unreachable", action="store_true", help=unreachable_help)
     q.set_defaults(func=cmd_read)
 
@@ -230,6 +230,7 @@ def parser() -> argparse.ArgumentParser:
     q.add_argument("--matrices", type=int, default=32, help="matrices sampled (default 32)")
     q.add_argument("--rows", type=int, default=8, help="consecutive rows read per matrix (default 8)")
     q.add_argument("--seed", type=int, default=0, help="seed of the sample (default 0)")
+    q.add_argument("--workers", type=int, default=8, help="blocks read at once (default 8)")
     q.add_argument(
         "--format",
         choices=("pytorch", "safetensors"),

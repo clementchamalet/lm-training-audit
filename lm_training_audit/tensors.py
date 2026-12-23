@@ -8,11 +8,13 @@ its JSON header; from a PyTorch zip archive, after its central directory and
 from __future__ import annotations
 
 import collections
+import functools
 import io
 import json
 import pickle
 import struct
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -198,9 +200,19 @@ def _in_layer(key: str) -> bool:
     return any(part.isdigit() for part in key.split("."))
 
 
+def _heads(keys) -> list[str]:
+    return [k for k in keys if k.endswith(OUTPUT_SUFFIXES) and not _in_layer(k)]
+
+
 def _has_head(keys) -> bool:
     """A separate output matrix, outside the numbered layers."""
-    return any(k.endswith(OUTPUT_SUFFIXES) and not _in_layer(k) for k in keys)
+    return bool(_heads(keys))
+
+
+def _shares_storage(state: dict, key: str, heads: list[str]) -> bool:
+    """In a PyTorch archive a tied head is saved as a second view of the embedding's storage."""
+    ref = state[key]
+    return all(h in state and state[h][1] == ref[1] and state[h][2] == ref[2] for h in heads)
 
 
 def _pick(keys) -> str | None:
@@ -220,12 +232,14 @@ def find_embedding(src) -> tuple[Embedding, bool]:
                 raise KeyError(f"{src.name}: no known input-embedding key in {index}")
             filename = weight_map[key]
             f = src.open(filename)
-            emb = (
-                _from_safetensors(f, filename, key)
-                if filename.endswith(".safetensors")
-                else _from_torch_zip(f, filename, key)
+            if filename.endswith(".safetensors"):
+                return _from_safetensors(f, filename, key), _has_head(weight_map)
+            loaded = _torch_state(f)
+            heads = _heads(weight_map)
+            separate = bool(heads) and not (
+                all(weight_map[h] == filename for h in heads) and _shares_storage(loaded[2], key, heads)
             )
-            return emb, _has_head(weight_map)
+            return _from_torch_zip(f, filename, key, loaded), separate
     candidates = [n for n in files if n.endswith(".safetensors") and "/" not in n]
     candidates += [n for n in files if n.endswith(".bin") and "/" not in n and "training_args" not in n]
     for filename in candidates:
@@ -239,7 +253,9 @@ def find_embedding(src) -> tuple[Embedding, bool]:
             loaded = _torch_state(f)
             key = _pick(loaded[2])
             if key:
-                return _from_torch_zip(f, filename, key, loaded), _has_head(loaded[2])
+                heads = _heads(loaded[2])
+                separate = bool(heads) and not _shares_storage(loaded[2], key, heads)
+                return _from_torch_zip(f, filename, key, loaded), separate
     raise FileNotFoundError(f"{src.name}: no input embedding found")
 
 
@@ -254,6 +270,7 @@ class Tensor:
     dtype: str
     itemsize: int
     shape: tuple[int, ...]
+    base: Callable[[], int] | None = None  # start of the storage, found on first read (PyTorch archives)
 
     @property
     def row_size(self) -> int:
@@ -262,7 +279,8 @@ class Tensor:
     def raw(self, start: int, stop: int) -> bytes:
         """Bytes of rows start..stop-1 (a vector is one row)."""
         n = self.row_size * self.itemsize
-        return self.file.read(self.offset + start * n, (stop - start) * n)
+        first = self.offset + (self.base() if self.base else 0)
+        return self.file.read(first + start * n, (stop - start) * n)
 
 
 def _safetensors_tensors(f, filename: str) -> dict[str, Tensor]:
@@ -292,13 +310,23 @@ def _torch_tensors(f, filename: str) -> dict[str, Tensor]:
             info = archive.getinfo(prefix + storage_key)
             if info.compress_type != zipfile.ZIP_STORED:
                 continue
-            local = f.read(info.header_offset, 30)
-            if local[:4] != b"PK\x03\x04":
-                raise ValueError("unexpected zip entry")
-            name_len, extra_len = struct.unpack("<HH", local[26:30])
-            starts[storage_key] = info.header_offset + 30 + name_len + extra_len
-        out[key] = Tensor(f, filename, key, starts[storage_key] + offset * size, dtype, size, tuple(shape))
+            starts[storage_key] = _storage_start(f, info.header_offset)
+        out[key] = Tensor(f, filename, key, offset * size, dtype, size, tuple(shape), starts[storage_key])
     return out
+
+
+def _storage_start(f, header_offset: int) -> Callable[[], int]:
+    """Where a stored zip entry's data begin; the local header is read only when the tensor is."""
+
+    @functools.cache
+    def start() -> int:
+        local = f.read(header_offset, 30)
+        if local[:4] != b"PK\x03\x04":
+            raise ValueError("unexpected zip entry")
+        name_len, extra_len = struct.unpack("<HH", local[26:30])
+        return header_offset + 30 + name_len + extra_len
+
+    return start
 
 
 def tensor_index(src, prefer: str = "pytorch") -> tuple[str, dict[str, Tensor]]:

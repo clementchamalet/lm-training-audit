@@ -180,7 +180,10 @@ If parameters are held in bfloat16 (or float16) and each update is rounded to
 the nearest value, a coordinate whose half-spacing towards zero `h` exceeds
 the largest possible step can never move. One AdamW step is at most
 `lr * (B + wd * |w|)`, where `B` is the largest `|m_hat / sqrt(v_hat)|` over any
-gradient sequence (1.165 for betas 0.9 and 0.95). `precision` reads blocks of
+gradient sequence, bias correction included and `eps = 0` (1.165 for betas 0.9
+and 0.95, 1.698 for 0.9 and 0.98, 7.270 for 0.9 and 0.999). For `|w|` in
+`[2^e, 2^(e+1))`, `h` is `2^(e-8)` in bfloat16 and `2^(e-11)` in float16, half
+of that at `|w| = 2^e`. `precision` reads blocks of
 rows of sampled matrices, and every vector, at two or more checkpoints of a run,
 and counts the *eligible* coordinates (`T < h <= 4 T`, `T` the step bound) that
 are identical to the bit from one checkpoint to the next:
@@ -208,29 +211,46 @@ checkpoints (762 steps per checkpoint). From `ckpt_260` on, Amber's checkpoints
 are float32 and read `updates-kept`.
 
 `--lr` is the largest learning rate between consecutive checkpoints, once for
-all pairs or once per pair. The input embedding, the output head and buffers
-such as rotary frequencies are left out. A float32 checkpoint whose values lie
-on the bfloat16 or float16 grid is read on that grid. Every byte range read is
+all pairs or once per pair. The input embedding, the output head, buffers
+such as rotary frequencies, zeros and subnormal values are left out. A float32
+tensor whose values lie on the bfloat16 or float16 grid is read on that grid; a
+float32 tensor off both grids is read on the bfloat16 rounding of its values,
+and its coordinates change at almost every pair. Every byte range read is
 hashed in the JSON output; `--cache DIR` keeps them on disk.
 
 | Pair | Rule |
 |---|---|
 | `lost` | at least 99 % of the eligible coordinates are identical: updates below `h` were lost |
 | `kept` | at most 50 % are identical: updates accumulated, as with float32 master weights |
-| `static` | fewer than half of the movable coordinates (`h <= T / 8`) changed: the same weights twice, or too few steps |
+| `static` | fewer than 10 % of the movable coordinates (`h <= T / 8`) changed: the same weights twice, or too few steps |
 | `uninformative` | fewer than 1000 eligible or movable coordinates |
 | `undetermined` | otherwise |
 
 A run is `low-precision` with at least two `lost` pairs and no `kept` one,
-`updates-kept` in the opposite case, `mixed` with two of each. The rule, its
-version and its history are in [`precision_rule.md`](precision_rule.md).
-Stochastic rounding keeps small updates in expectation and reads as
-`updates-kept`: the weights alone cannot tell it from master weights.
+`updates-kept` in the opposite case, `mixed` with two of each (as when a run
+changes format partway), `undetermined` otherwise. A pair whose stored format
+changes reads `format-change`. The thresholds are `RULE` in
+`lm_training_audit/precision.py`; the JSON output reports them with their
+version. On controlled runs, a bfloat16 export of float32 master weights keeps
+up to 32 % of the eligible coordinates identical and a float16 export up to
+41 %, against 100 % for parameters updated in bfloat16.
+
+What the weights cannot tell:
+
+- Stochastic rounding keeps small updates in expectation and reads as
+  `updates-kept`, like master weights.
+- A checkpoint averaged over steps, or an exponential moving average, reads
+  `updates-kept` or `undetermined`.
+- A step bound that is too small (wrong betas, another optimizer) makes
+  coordinates eligible that could move. An upper bound on `lr` is safe: it
+  only makes fewer coordinates eligible.
+- A 16-bit export of master weights keeps more coordinates identical the fewer
+  steps separate two checkpoints; read pairs at least 100 steps apart.
 
 ## Limits
 
-- The floor needs an untied input embedding and decoupled weight decay applied
-  to it. With tied embeddings every row receives the output gradient; without
+- Reading `rho` needs an untied input embedding and decoupled weight decay
+  applied to it. With tied embeddings every row receives the output gradient; without
   decay on the embedding the rows stay at their initialization (`rho_hat`
   near 0).
 - It reads one number, `rho`, not the weight decay, peak rate, schedule or step

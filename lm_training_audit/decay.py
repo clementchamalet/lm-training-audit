@@ -1,4 +1,4 @@
-"""Screening of row groups and reading of the floor.
+"""Screening of row groups and reading of rho.
 
 Under decoupled weight decay, a row that never receives a gradient only
 shrinks: after training, its norm is its initial norm times
@@ -139,9 +139,9 @@ def read_from_reference(w: np.ndarray, w_ref: np.ndarray) -> Reading:
 
 
 def compare(reading: Reading, rho: float, tolerance: float | None = None) -> dict:
-    """Compare the floor with the rho of a recipe.
+    """Compare rho read from the weights with the rho of a recipe.
 
-    The result matches if the difference is within the floor's error. Otherwise
+    The result matches if the difference is within the reading's error. Otherwise
     `sigma_factor` is the factor on the initial standard deviation that would
     close it.
     """

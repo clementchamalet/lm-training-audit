@@ -78,6 +78,20 @@ class Checkpoints(unittest.TestCase):
         self.assertTrue(has_head)
         np.testing.assert_allclose(emb.take([0, 290]), self.w0[[0, 290]], rtol=1e-3, atol=1e-6)
 
+    @unittest.skipUnless(torch, "needs torch")
+    def test_torch_archive_with_tied_head(self):
+        # Older transformers save a tied head as a second view of the embedding's storage (GPT-2 .bin files).
+        d = self.dir / "tied-bin"
+        checkpoint(d, self.w0)
+        (d / "model.safetensors").unlink()
+        emb = torch.tensor(self.w0, dtype=torch.float16)
+        torch.save({"transformer.wte.weight": emb, "lm_head.weight": emb}, d / "pytorch_model.bin")
+        _, has_head = find_embedding(hub.LocalSource(d))
+        self.assertFalse(has_head)
+        torch.save({"transformer.wte.weight": emb, "lm_head.weight": emb.clone()}, d / "pytorch_model.bin")
+        _, has_head = find_embedding(hub.LocalSource(d))
+        self.assertTrue(has_head)
+
     def test_output_head_keys(self):
         self.assertTrue(_has_head(["model.tok_embeddings.weight", "model.output.weight"]))
         self.assertTrue(_has_head(["gpt_neox.embed_in.weight", "embed_out.weight"]))

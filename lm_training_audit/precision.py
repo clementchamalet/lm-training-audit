@@ -7,7 +7,7 @@ adds `lr * wd * |w|`. Such coordinates are *eligible*. Between two checkpoints o
 eligible coordinate is identical to the bit; with float32 master weights the small updates accumulate and most
 eligible coordinates change, even in a 16-bit export of the master copy.
 
-The thresholds are fixed in `precision_rule.md`; `RULE` holds the same values.
+`RULE` holds the thresholds, which the README explains; the JSON output reports them with their version.
 """
 
 from __future__ import annotations
@@ -15,19 +15,20 @@ from __future__ import annotations
 import hashlib
 import math
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import numpy as np
 
 RULE = {
-    "version": "2026-12-23",
+    "version": "2026-12-23b",
     "low_precision_min_identical": 0.99,  # each informative pair at or above: updates lost
     "master_max_identical": 0.50,  # each informative pair at or below: updates kept
     "min_pairs": 2,  # informative pairs needed for a verdict
     "min_eligible": 1000,  # eligible coordinates for a pair to be informative
     "band": 4.0,  # eligible: threshold < half-spacing <= band * threshold
     "movable_max": 0.125,  # movable coordinates: half-spacing <= movable_max * threshold
-    "movable_min_changed": 0.5,  # fraction of movable coordinates that must have changed for the pair to count
+    "movable_min_changed": 0.1,  # fraction of movable coordinates that must have changed for the pair to count
 }
 
 # Mantissa bits and smallest normal exponent of each 16-bit grid.
@@ -227,14 +228,27 @@ def sha256(raw: bytes) -> str:
 UINT = {1: np.uint8, 2: np.uint16, 4: np.uint32, 8: np.uint64}
 
 
-def read_samples(index: dict, where: dict[str, tuple[int, int]]) -> list[Sample]:
-    """The stored bits at `where` ({key: (first row, end row)}), with the file and hash of every block read."""
-    out = []
-    for key, (start, stop) in where.items():
+def read_samples(index: dict, where: dict[str, tuple[int, int]], workers: int = 1) -> list[Sample]:
+    """The stored bits at `where` ({key: (first row, end row)}), with the file and hash of every block read.
+
+    `workers` blocks are read at once; the result keeps the order of `where`.
+    """
+
+    def block(item):
+        key, (start, stop) = item
         t = index[key]
         if len(t.shape) == 1:
             start, stop = 0, 1
-        raw = t.raw(start, stop)
+        return key, t, start, stop, t.raw(start, stop)
+
+    items = list(where.items())
+    if workers > 1:
+        with ThreadPoolExecutor(workers) as ex:
+            blocks = list(ex.map(block, items))
+    else:
+        blocks = [block(i) for i in items]
+    out = []
+    for key, t, start, stop, raw in blocks:
         bits = np.frombuffer(raw, dtype=np.dtype(UINT[t.itemsize]).newbyteorder("<")).astype(UINT[t.itemsize])
         info = {
             "file": t.filename,
