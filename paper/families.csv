@@ -1,0 +1,7 @@
+model,recipe; sigma,padding rows,rho_hat,documented rho,rho_hat/rho,sigma factor
+Phi-1,paper [gunasekar2023textbooks]; 0.02 (modelling code),905,1.597,1.597; 1.599,1.000; 0.999,1.000; 1.002
+StableLM-3B-4E1T,configuration file [stability2023stablelm3b]; 0.02 (gpt-neox default),27,15.89,15.89; 15.96; 15.45,1.000; 0.996; 1.028,0.994; 1.07; 0.64
+Phi-1.5,paper [li2023textbooks]; 0.02 (as Phi-1),905,6.24,0.72,8.7,0.004
+DeepSeek LLM 7B,paper [deepseek2024llm]; 0.006 (paper),"2,385",0.0000,7.45,≤1.3×10^-4,"1,718"
+DeepSeek LLM 67B,same,"2,385",0.0004,2.82,≤1.3×10^-4,17
+DeepSeekMoE 16B,paper [dai2024deepseekmoe]; 0.006 (paper),"2,385",0.0002,3.72,≤1.3×10^-4,41

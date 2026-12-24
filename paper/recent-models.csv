@@ -1,0 +1,18 @@
+model,rows,n,kurtosis,spread/chi,rho_hat,documented rho
+Comma v0.1-1T,padding,256,-0.172,1.05,49.981,49.982
+Comma v0.1-2T,padding,256,-0.172,0.91,49.983,49.985 (logs)
+"Instella-3B, phase 1",padding,24,-0.169,0.86,21.25,21.32
+Instella-3B,padding,24,-0.169,0.86,21.27,21.35
+phi-4,reserved,88,0.004,0.97,6.362^a,6.358–6.390
+DeepSeek-V2-Lite,padding,"2,385 of 2,398",–,1.01,0.000,10.63
+DeepSeek-V3,padding,465,-0.005,0.97,0.000,4.48
+Marin 8B,reserved,239 of 248,–,1.07,0.000^b,0 (excluded)
+Llama 3 8B,reserved,251,-0.173,0.97,47.75–48.00^d,–
+Llama 3.1 8B,reserved,248,-0.176,0.97,47.58–47.82^d,–
+Llama 3 70B,reserved,251,-0.171,0.96,10.56–11.15^d,–
+Llama 3.1 70B,reserved,248,-0.170,0.96,10.57–11.16^d,–
+Llama 3.1 405B,reserved,248,-0.165,0.93,4.72–5.66^d,4.84^c
+Mistral NeMo 12B,reserved,986,-0.172,0.94,49.66–50.02^d,–
+Apertus 8B,reserved,927 of 928,–,0.98,27.62,28.34–28.96
+Qwen3-8B,padding,271,-0.073,0.95,0.81^e,–
+Phi-3-mini-4k,padding,48 of 53,–,1.12,6.32^e,–

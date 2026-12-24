@@ -1,0 +1,68 @@
+family,run,checkpoints,stored,eta,power,verdict,recovered recipe
+Amber,IFM/Amber,260 (0–259),bf16,schedule,yes,16-bit parameters without float32 master weights,
+Amber,IFM/Amber,99 (260–358),fp32,schedule,yes,float32 parameters,
+Baichuan2-7B,baichuan-inc/Baichuan2-7B-Intermediate-Checkpoints,11,bf16,peak,yes,"float32 master weights, updates kept",
+BLOOM,bigscience/bloom-intermediate,21,bf16,peak,yes,"float32 master weights, updates kept",
+CroissantLLM,CroissantLLM,37,fp32 on bf16 grid,peak,yes,"float32 master weights, updates kept",
+Deep Ignorance (pre-training),EleutherAI/deep-ignorance-pretraining-stage-strong-filter,102,bf16,peak,yes,"float32 master weights, updates kept",
+FineWeb ablation models,HuggingFaceFW/ablation-exp-dedup-global_minhash-350BT,168,bf16,peak,yes,"float32 master weights, updates kept",
+Hubble,allegrolab/hubble-1b-500b_toks-perturbed-hf,127,bf16,peak,yes,"float32 master weights, updates kept",
+K2 (65B),IFM/K2,140,fp16,peak,yes,"float32 master weights, updates kept",
+K2-V2,IFM/K2-V2,34,"fp32, fp32 on bf16 grid",peak,yes,"float32 master weights, updates kept",
+MAP-Neo,m-a-p/neo_7b_intermediate,186,bf16,peak,yes,"float32 master weights, updates kept",
+OLMo 3,allenai/Olmo-3-1025-7B (stage1),1421,bf16,peak,yes,"float32 master weights, updates kept",
+OLMoE,allenai/OLMoE-1B-7B-0924 (step),244,bf16,peak,yes,"float32 master weights, updates kept",
+open-sci-ref,open-sci/open-sci-ref-v0.01-1.7b-nemotron-hq-1T-16384,121,bf16,peak,yes,"float32 master weights, updates kept",
+OpenEuroLLM,openeurollm/prelude-base,423,bf16,peak,yes,"float32 master weights, updates kept",
+PolyPythia,EleutherAI/pythia-160m-seed6,155,fp16,peak,yes,"float32 master weights, updates kept",
+Poro 3,LumiOpen/Poro-3-35B-A3B-CPT,12,bf16,peak,yes,"float32 master weights, updates kept",
+Pythia,EleutherAI/pythia-1.4b,154,fp16,peak,yes,"float32 master weights, updates kept",
+Pythia v0,EleutherAI/pythia-1.4b-deduped-v0,143,fp16,peak,yes,"float32 master weights, updates kept",
+RedPajama-INCITE,togethercomputer/RedPajama-INCITE-7B-Base,10,fp16,peak,yes,"float32 master weights, updates kept",
+SmolLM2,HuggingFaceTB/SmolLM2-1.7B-intermediate-checkpoints,41,bf16,peak,yes,"float32 master weights, updates kept",
+SmolLM3,HuggingFaceTB/SmolLM3-3B-checkpoints (stage1),86,bf16,peak,yes,"float32 master weights, updates kept",
+Spectra FloatLM,SpectraSuite/FloatLM_1.1B_Unpacked_ckpts,30,fp16,peak,yes,"float32 master weights, updates kept",
+Viking / Poro,LumiOpen/Viking-33B,20,bf16,peak,yes,"float32 master weights, updates kept",
+Zamba,Zyphra/Zamba-7B-v1-phase1,191,bf16,peak,yes,"float32 master weights, updates kept",
+GPT-J 6B (third-party copy),"GPT-J 6B, third-party copy",11,fp32 on bf16 grid,peak,yes,undetermined,"float32 master weights, updates kept"
+Pico,pico-lm/pico-decoder-tiny,128,fp32 on bf16 grid,peak,yes,undetermined,undetermined
+Crystal,IFM/Crystal,120,fp32,–-,no,float32 parameters,
+DataDecide,allenai/DataDecide-dclm-baseline-25p-dolma1.7-75p-150M (small-aux-2),342,fp32,–-,no,float32 parameters,
+Gemstones,Gemstone-Models/Gemstone-1024x28,174,fp32,–-,no,float32 parameters,
+Huginn (recurrent),"Huginn, recurrence_full_512_0",8,fp32,–-,no,float32 parameters,
+Marin,marin-community/marin-8b-base,42,fp32,–-,no,float32 parameters,
+MicroLlama2 (individual),keeeeenw/MicroLlama2-checkpoints,40,fp32,–-,no,float32 parameters,
+MobiLlama,MBZUAI/MobiLlama-05B,259,fp32,–-,no,float32 parameters,
+MultiBERTs (MLM encoder),"MultiBERTs, seed 0",29,fp32,–-,no,float32 parameters,
+OLMo 1,allenai/OLMo-1B-0724-hf,1446,fp32,–-,no,float32 parameters,
+OLMo 2,allenai/OLMo-2-1124-7B (stage1),928,fp32,–-,no,float32 parameters,
+OLMo-Ladder,allenai/OLMo-Ladder-760M-0.5xC,69,fp32,–-,no,float32 parameters,
+Pile-T5 (encoder-decoder),EleutherAI/pile-t5-base,201,fp32,–-,no,float32 parameters,
+TinyLlama v1.0,TinyLlama v1.0,334,fp32,–-,no,float32 parameters,
+"TinyLlama v1.0, one repository per checkpoint","TinyLlama v1.0, one repository per checkpoint",7,fp32,–-,no,float32 parameters,
+TinyLlama v1.1,TinyLlama/tinyLLaMA-v1.1-checkpoints,218,fp32,–-,no,float32 parameters,
+Apertus,swiss-ai/Apertus-70B-2509,81,bf16,–-,no,"float32 master weights, updates kept",
+Comma v0.1-1T,common-pile/comma-v0.1-1t,55,bf16,peak,no,"float32 master weights, updates kept",
+GigaChat (checkpoints),ai-sage/GigaChat3.5-432B-A28B-checkpoints,6,bf16,–-,no,"float32 master weights, updates kept",
+K2-Horizon,IFM/K2-Horizon-3.7B,44,bf16,–-,no,"float32 master weights, updates kept",
+K2-Spike,IFM/K2-Spike-1,36,fp16,–-,no,"float32 master weights, updates kept",
+Lucie-7B,OpenLLM-France/Lucie-7B,40,bf16,peak,no,"float32 master weights, updates kept",
+Pythia variants,EleutherAI/pythia-14m-warmup01,154,fp16,peak,no,"float32 master weights, updates kept",
+Spectra TriLM (ternary),SpectraSuite/TriLM_1.1B_Unpacked_ckpts,28,fp16,peak,no,"float32 master weights, updates kept",
+Ai2 attention ablations,allenai/B_post_LQK_32kv_4k_11k (step),35,bf16,–-,no,undetermined,"float32 master weights, updates kept"
+BigScience small runs (tr*),bigscience/tr3m-1B3-pile-checkpoints,215,fp16,peak,no,undetermined,"float32 master weights, updates kept"
+Domyn Edge,domyn/Domyn-Edge-Base-checkpoints,14,bf16,–-,no,undetermined,no usable recipe
+FineMath ablations,HuggingFaceTB/finemath-ablation-3plus-160B,15,bf16,–-,no,undetermined,"float32 master weights, updates kept"
+HPLT,HPLT/hplt2c_ara_checkpoints,47,bf16,–-,no,undetermined,no usable recipe
+Marin Mochi,open-athena/Marin-Mochi-535B-A23B,57,bf16,–-,no,undetermined,no usable recipe
+Olmicro,allenai/olmicro-2.7b-base,638,bf16,–-,no,undetermined,"float32 master weights, updates kept"
+OpenLLaMA,OpenLLaMA 13B,9,fp32 on bf16 grid,–-,no,undetermined,"float32 master weights, updates kept"
+Stanford CRFM Mistral (GPT-2),stanford-crfm/alias-gpt2-small-x21,608,fp16,peak,no,undetermined,undetermined
+TransNormerLLM3,OpenNLPLab/TransNormerLLM3-15B-Intermediate-Checkpoints,27,bf16,–-,no,undetermined,no usable recipe
+Trillion Labs Tri,trillionlabs/0.5B-Intermediate-Checkpoints,60,fp32 on bf16 grid,–-,no,undetermined,no usable recipe
+"Gated repositories, read after accepting their licences"
+BAAI CCI3 corpus ablations,BAAI/CCI3-HQ-Intermediate-Checkpoints,5,bf16,–-,–-,undetermined,
+BigScience small runs (tr*),bigscience/tr1-13B-checkpoints,160,fp16,schedule,–-,"float32 master weights, updates kept",
+Apertus v1.5,swiss-ai/Apertus-v1.5-8B-base,26,bf16 + fp32,–-,–-,"float32 master weights, updates kept",
+Apertus v1.5,swiss-ai/Apertus-v1.5-70B-base,26,bf16 + fp32,–-,–-,"float32 master weights, updates kept",
+LLM-jp-3 172B,llm-jp/llm-jp-3-172b,2,bf16,–-,–-,"float32 master weights, updates kept",

@@ -1,0 +1,14 @@
+correction,when,based on,phases,controls
+"eligible band (T<h≤4T), movable coordinates and static pairs added to the starting rule",before,synthetic local runs,"CroissantLLM: undetermined → float32 master weights, updates kept; MAP-Neo: undetermined → float32 master weights, updates kept; OLMo 3: undetermined → float32 master weights, updates kept; Viking / Poro: undetermined → float32 master weights, updates kept; 5 others in category only","Pythia 410M, schedule: undetermined → float32 master weights, updates kept; Pythia 410M, peak: undetermined → float32 master weights, updates kept"
+kept threshold from 0.2 to 0.5,before,controlled local runs,"CroissantLLM: undetermined → float32 master weights, updates kept; MAP-Neo: undetermined → float32 master weights, updates kept; Viking / Poro: undetermined → float32 master weights, updates kept; 2 others in category only","Pythia 410M, peak: undetermined → float32 master weights, updates kept"
+movable coordinates that must change: from 0.5 to 0.1 ^†,after start,Amber (missing betas),–-,–-
+"Amber read with its documented β=(0.9,0.95) instead of (0.9,0.999)",after start,Amber's published recipe,1 other in category only,–-
+"cut read on dense matrices only, off powers of two ^†",after second collection,"Hubble, Lucie-7B",–-,–-
+exclusion criterion: coordinates above Bη_max changed,after second collection,"bound, no run",1 other in category only,–-
+"exclusion read on dense matrices only, off powers of two ^†",after second collection,GPT-J,"GPT-J 6B (third-party copy): float32 master weights, updates kept → undetermined; Pico: float32 master weights, updates kept → undetermined; 1 other in category only","local stochastic rounding, peak: float32 master weights, updates kept → undetermined; local bfloat16 export, peak: float32 master weights, updates kept → undetermined"
+"stored format read at the second checkpoint of a pair, matrices only",during,general argument,DataDecide: undetermined → float32 parameters; MultiBERTs (MLM encoder): undetermined → float32 parameters; Pile-T5 (encoder-decoder): undetermined → float32 parameters,–-
+test C counted only for a 16-bit embedding,during,general argument,–-,–-
+"restricted reads: frozen tensors, modules without gradient, mixed grids ^†",during,"Poro 3, K2-V2",1 other in category only,–-
+a stage whose pairs all cut without a rate stays undetermined ^†,during,Apertus,1 other in category only,–-
+stages sorted in training order (a reading bug),after second collection,"Apertus, Lucie-7B","Lucie-7B: undetermined → float32 master weights, updates kept; 1 other read again, unchanged",not applicable
+transposed matrices of PyTorch archives read in storage order (a reading bug),after second collection,"Crystal, GPT-J","Crystal: undetermined → float32 parameters; 2 others read again, unchanged",not applicable

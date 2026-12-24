@@ -1,0 +1,15 @@
+variant,phases,changes
+movable coordinates that must change: 0.5 (original value) instead of 0.1,0,–-
+kept threshold 0.2 (original value) instead of 0.5,3,"CroissantLLM: float32 master weights, updates kept → undetermined; MAP-Neo: float32 master weights, updates kept → undetermined; Viking / Poro: float32 master weights, updates kept → undetermined"
+both original values,3,"CroissantLLM: float32 master weights, updates kept → undetermined; MAP-Neo: float32 master weights, updates kept → undetermined; Viking / Poro: float32 master weights, updates kept → undetermined"
+"starting rule: thresholds 0.99 and 0.2, no band, no movable coordinates",4,"CroissantLLM: float32 master weights, updates kept → undetermined; MAP-Neo: float32 master weights, updates kept → undetermined; OLMo 3: float32 master weights, updates kept → undetermined; Viking / Poro: float32 master weights, updates kept → undetermined"
+"cut read on every tensor on a 16-bit grid (vectors, powers of two)",0,–-
+"cut read on every tensor, off-grid ones included",0,–-
+exclusion read on every tensor (its first form),2,"GPT-J 6B (third-party copy): undetermined → float32 master weights, updates kept; Pico: undetermined → float32 master weights, updates kept"
+no exclusion criterion,0,–-
+"stored format read at the first checkpoint of a pair, vectors included",3,DataDecide: float32 parameters → undetermined; MultiBERTs (MLM encoder): float32 parameters → undetermined; Pile-T5 (encoder-decoder): float32 parameters → undetermined
+test C counted whatever the format of the embedding,0,–-
+"no restricted reads (Poro 3, K2-V2)",0,–-
+no rule for a stage whose pairs all cut without a rate (Apertus),0,–-
+"Amber read with β=(0.9,0.999) and movable threshold 0.5 (the bug)",0,–-
+every correction undone,3,"DataDecide: float32 parameters → float32 master weights, updates kept; MultiBERTs (MLM encoder): float32 parameters → undetermined; Pile-T5 (encoder-decoder): float32 parameters → undetermined"

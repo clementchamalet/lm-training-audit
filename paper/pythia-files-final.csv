@@ -1,0 +1,8 @@
+model,file,checkpoints,first step,last step
+Pythia 2.8B,model.safetensors,85,0,"140,000"
+Pythia 2.8B,pytorch_model.bin,48,0,"103,000"
+Pythia 12B,first .bin shard,2,"50,000","58,000"
+Pythia 1B dedup.,model.safetensors,1,"124,000","124,000"
+Pythia 1B dedup.,pytorch_model.bin,153,0,"142,000"
+Pythia 1.4B dedup.,model.safetensors,3,16,"36,000"
+Pythia 1.4B dedup.,pytorch_model.bin,148,16,"142,000"

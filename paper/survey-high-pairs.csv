@@ -1,0 +1,7 @@
+family,pair,eta,identical,phase verdict,decided by
+Hubble,step0 → step256,4.0×10^-4,0.999,"float32 master weights, updates kept",exclusion: coordinates above the bound changed on 4 pairs
+K2 (65B),ministage2_ckpt_379 → ministage2_ckpt_380,1.5×10^-4,0.982,"float32 master weights, updates kept",rule: 3 kept pairs
+open-sci-ref,iter_0240000 → iter_0242000,4.0×10^-3,0.970,"float32 master weights, updates kept",rule: 2 kept pairs
+OpenEuroLLM,stage2-step_1191105 → stage2-step_1192093,3.5×10^-4,0.969,"float32 master weights, updates kept",rule: 4 kept pairs
+Poro 3,cpt-220bt → cpt-223bt,3.0×10^-5,0.955,"float32 master weights, updates kept","rule: 5 kept pairs, reading restricted to trained modules"
+GPT-J 6B (third-party copy),gpt-j-6B-step-382500 → gpt-j-6B-step-383000,1.2×10^-4,0.923,undetermined,"no kept or lost pair, no cut; with its recovered recipe, float32 master weights, updates kept (6 kept pairs)"

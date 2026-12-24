@@ -1,0 +1,68 @@
+repository,screen,verdict,"groups (rows, verdict, core spread / chi spread)"
+01-ai/Yi-6B,1,readable,"bytes 13, readable (1.11)"
+allenai/OLMo-2-1124-7B,1,readable,"padding 74, readable (0.84); bytes 13, readable (1.12)"
+allenai/OLMo-7B-hf,1,readable,"padding 24, readable (1.25)"
+apple/DCLM-7B,1,readable,"padding 155, readable (0.92)"
+baichuan-inc/Baichuan2-7B-Base,1,no group,–
+baichuan-inc/Baichuan2-7B-Intermediate-Checkpoints,1,gated or unreadable,–
+bigscience/bloom-7b1,1,tied,–
+cerebras/Cerebras-GPT-1.3B,1,gated or unreadable,–
+deepseek-ai/deepseek-llm-67b-base,1,readable,"padding 2,385, readable (1.01); bytes 13, trained (3.92)"
+deepseek-ai/deepseek-llm-7b-base,1,readable,"padding 2,385, readable (0.99); bytes 13, trained (4.59)"
+deepseek-ai/deepseek-moe-16b-base,1,readable,"padding 2,385, readable (1.01); bytes 13, trained (3.35)"
+EleutherAI/gpt-j-6b,1,overwritten,"bytes 13, equal norms (0.03)"
+facebook/opt-6.7b,1,no group,–
+google/gemma-7b,1,gated or unreadable,–
+internlm/internlm2-7b,1,no group,–
+LLM360/Amber,1,readable,"bytes 13, readable (1.12)"
+LLM360/Crystal,1,overwritten,"padding 10, overwritten; bytes 13, overwritten"
+LLM360/K2,1,readable,"padding 14, readable (0.65); bytes 13, readable (1.14)"
+microsoft/phi-1,1,readable,"padding 905, readable (1.03); bytes 13, readable (0.89)"
+microsoft/phi-1_5,1,readable,"padding 905, readable (1.03); bytes 13, readable (0.89)"
+microsoft/phi-2,1,trained,"padding 905, trained (2.15); bytes 13, trained (1.57)"
+mistralai/Mistral-7B-v0.1,1,readable,"bytes 13, readable (1.15)"
+mosaicml/mpt-7b,1,gated or unreadable,–
+openlm-research/open_llama_7b,1,no group,–
+Qwen/Qwen-7B,1,no group,–
+Qwen/Qwen1.5-7B,1,readable,"padding 290, readable (1.05); bytes 13, readable (1.16)"
+Qwen/Qwen2-7B,1,overwritten,"padding 418, overwritten; bytes 13, overwritten"
+Qwen/Qwen2.5-7B,1,overwritten,"padding 399, overwritten; bytes 13, overwritten"
+Skywork/Skywork-13B-base,1,no group,–
+stabilityai/stablelm-2-1_6b,1,readable,"padding 63, readable (1.21); bytes 13, readable (0.97)"
+stabilityai/stablelm-3b-4e1t,1,readable,"padding 27, readable (0.90)"
+tiiuae/falcon-7b,1,no group,–
+togethercomputer/RedPajama-INCITE-7B-Base,1,readable,"padding 155, readable (0.85)"
+allenai/Olmo-3-1025-7B,2,readable,"bytes 13, readable (1.01)"
+amd/Instella-3B,2,readable,"padding 24, readable (0.86)"
+amd/Instella-3B-Stage1,2,readable,"padding 24, readable (0.86)"
+common-pile/comma-v0.1-1t,2,readable,"padding 256, readable (1.05)"
+common-pile/comma-v0.1-2t,2,readable,"padding 256, readable (0.91)"
+deepseek-ai/DeepSeek-V2-Lite,2,readable,"padding 2,398, readable (1.01)"
+deepseek-ai/DeepSeek-V3-Base,2,readable,"padding 465, readable (0.97); bytes 13, readable (0.54)"
+google/gemma-2-9b,2,gated or unreadable,–
+HuggingFaceTB/SmolLM3-3B-Base,2,tied,–
+huggyllama/llama-13b,2,readable,"bytes 13, readable (0.89)"
+huggyllama/llama-30b,2,readable,"bytes 13, readable (0.72)"
+huggyllama/llama-65b,2,readable,"bytes 13, readable (0.68)"
+huggyllama/llama-7b,2,readable,"bytes 13, readable (1.03)"
+ibm-granite/granite-3.3-8b-base,2,tied,–
+marin-community/marin-8b-base,2,readable,"reserved 248, readable (1.07); bytes 13, readable (0.92)"
+meta-llama/Llama-2-13b-hf,2,readable,"bytes 13, readable (0.73)"
+meta-llama/Llama-2-70b-hf,2,readable,"bytes 13, readable (1.05)"
+meta-llama/Llama-2-7b-hf,2,readable,"bytes 13, readable (0.80)"
+meta-llama/Llama-3.1-405B,2,readable,"reserved 248, readable (0.93); bytes 13, readable (0.65)"
+meta-llama/Llama-3.1-70B,2,readable,"reserved 248, readable (0.96); bytes 13, readable (0.77)"
+meta-llama/Llama-3.1-8B,2,readable,"reserved 248, readable (0.97); bytes 13, readable (1.02)"
+meta-llama/Meta-Llama-3-70B,2,readable,"reserved 251, readable (0.96); bytes 13, readable (0.78)"
+meta-llama/Meta-Llama-3-8B,2,readable,"reserved 251, readable (0.97); bytes 13, readable (1.02)"
+microsoft/Phi-3-mini-4k-instruct,2,readable,"padding 53, readable (1.12); bytes 13, readable (0.62)"
+microsoft/phi-4,2,readable,"reserved 88, readable (0.97); bytes 13, readable (0.79)"
+mistralai/Mistral-7B-v0.3,2,readable,"reserved 761, overwritten; bytes 13, readable (1.15)"
+mistralai/Mistral-Nemo-Base-2407,2,readable,"reserved 986, readable (0.94); bytes 13, readable (0.60)"
+nvidia/Nemotron-H-8B-Base-8K,2,overwritten,"reserved 990, overwritten; bytes 13, overwritten"
+openai/gpt-oss-20b,2,trained,"padding 1,069, trained (3.50); reserved 11, trained (3.80); bytes 13, trained (3.90)"
+Qwen/Qwen3-8B-Base,2,readable,"padding 271, readable (0.95); bytes 13, readable (0.92)"
+swiss-ai/Apertus-8B-2509,2,readable,"reserved 928, readable (0.98); bytes 13, readable (0.83)"
+tiiuae/Falcon3-7B-Base,2,no group,–
+TinyLlama/TinyLlama_v1.1,2,readable,"bytes 13, readable (1.01)"
+utter-project/EuroLLM-9B,2,gated or unreadable,–

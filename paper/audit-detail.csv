@@ -1,0 +1,25 @@
+model,schedule,reference,documented rho,rho_hat,the record
+Validation: agrees with the code
+"Pythia, 18 models",code,step0,up to 7.40,within 0.40%,"matches the code, not the paper's weight decay and schedule form"
+OLMo 7B (Apr. 2024),code,step0,up to 9.6,within 0.045%,"matches the code, not the model card's warm-up"
+"Agrees, with no choice"
+"Comma v0.1-2T, -1T","logs, code",initialization,"49.985, 49.982","49.983, 49.981",within 0.003
+"Instella-3B, phase 2","code, card",phase 1,0.02745,0.02749,"0.14%, 2.3 standard errors"
+"Amber, checkpoints 260–358",code,checkpoint 259,0.354,within 4×10^-5,matches
+K2,paper,checkpoint 3,2.736,2.766,"+0.5 to +1.14% along training, within the rounding of its token count"
+"Agrees, after a choice"
+"Llama 1 and 2, 7 models",paper,"σ=d^-1/2, chosen on the weights",2.75 to 7.86,2.75 to 7.92,"+0.6 to +0.8% at a peak rate of 3×10^-4, within the rounding of the token counts; Llama 1 against 2: 6.6 and 7.0 standard errors"
+DCLM-7B,paper,initialization,42.12,42.31,cool-downs at a mean 57% of their initial rate (50% if linear)
+Phi-1,paper,initialization,1.597,1.597,one of four readings of the decay
+StableLM-3B-4E1T,config.,initialization,15.89,15.89,with the cosine of gpt-neox since August 2023
+phi-4,paper,initialization,6.358,6.362,"if σ=0.02, which is not documented"
+Departs
+"Amber, checkpoints up to 259",code,first checkpoint,4.17,0,no decay: parameters stored in bfloat16
+Phi-1.5,paper,initialization,0.72,6.24,8.7 times the documented decay
+"DeepSeek LLM 7B, 67B, MoE 16B",paper,initialization,2.8 to 7.4,0.000,"rows at the norm of the documented σ, within 0.04%, so the weight decay did not reach them"
+"DeepSeek-V2-Lite, V3",paper,initialization,"10.6, 4.5",0.000,"rows at the norm of the σ of DeepSeek-V2 and V3, within 0.04%"
+"Departs, read from the initialization alone"
+Apertus 8B,paper,initialization,"28.34, 28.96",27.62,-2.5 to -4.6%; 28.17 for a stop at the start of the cool-down
+"Instella-3B, phase 1","code, card",initialization,21.32,21.25,-0.36%; rows that correspond to 4.051T tokens against the stated 4.065T
+Controls: embedding left out of weight decay
+"OLMo 2 7B, OLMo 3 7B, Marin 8B, OLMo 7B (Feb. 2024)",code,initialization,0 (excluded),|ρ̂|≤0.005,"documented or coded exclusion, same picture"
